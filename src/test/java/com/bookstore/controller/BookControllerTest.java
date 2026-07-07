@@ -11,7 +11,6 @@ import java.util.Date;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -31,20 +30,13 @@ class BookControllerTest {
         BookService mockService = Mockito.mock(BookService.class);
         BookController controller = new BookController(mockService);
         ArrayList<Book> books = new ArrayList<>();
-        when(mockService.getBookList("Programming")).thenReturn(books);
+        when(mockService.getBookList("Programming", "author-1")).thenReturn(books);
 
-        Response response = controller.listBook("Programming");
+        Response response = controller.listBook("Programming", "author-1");
 
         assertEquals(200, response.getStatus());
         assertSame(books, response.getEntity());
-        verify(mockService).getBookList("Programming");
-    }
-
-    @Test
-    void getBook_shouldRejectAuthorFilter() {
-        BookController controller = new BookController(Mockito.mock(BookService.class));
-
-        assertThrows(UnsupportedOperationException.class, () -> controller.getBook(null, null, "Martin Fowler"));
+        verify(mockService).getBookList("Programming", "author-1");
     }
 
     @Test
@@ -52,13 +44,13 @@ class BookControllerTest {
         BookService mockService = Mockito.mock(BookService.class);
         BookController controller = new BookController(mockService);
         Book book = new Book();
-        when(mockService.getBook("id-1", "Clean Code")).thenReturn(book);
+        when(mockService.getBook("id-1", "Clean Code", "author-1")).thenReturn(book);
 
-        Response response = controller.getBook("id-1", "Clean Code", null);
+        Response response = controller.getBook("id-1", "Clean Code", "author-1");
 
         assertEquals(200, response.getStatus());
         assertSame(book, response.getEntity());
-        verify(mockService).getBook("id-1", "Clean Code");
+        verify(mockService).getBook("id-1", "Clean Code", "author-1");
     }
 
     @Test
@@ -79,6 +71,7 @@ class BookControllerTest {
                 "id-1",
                 null,
                 null,
+            null,
                 null,
                 8,
                 null,
@@ -101,6 +94,7 @@ class BookControllerTest {
                 "id-1",
                 null,
                 null,
+            null,
                 null,
                 8,
                 null,
@@ -131,6 +125,7 @@ class BookControllerTest {
                 null,
                 "Test Driven Development",
                 "Kent Beck",
+            "author-1",
                 "Programming",
                 3,
                 "A book about TDD",
@@ -143,6 +138,7 @@ class BookControllerTest {
         CreateBookDTO request = new CreateBookDTO();
         request.setTitle("Test Driven Development");
         request.setAuthor("Kent Beck");
+        request.setAuthorId("author-1");
         request.setCategoryId("Programming");
         request.setQuantity(3);
         request.setDescription("A book about TDD");
@@ -160,6 +156,7 @@ class BookControllerTest {
                 null,
                 "Test Driven Development",
                 "Kent Beck",
+            "author-1",
                 "Programming",
                 3,
                 "A book about TDD",

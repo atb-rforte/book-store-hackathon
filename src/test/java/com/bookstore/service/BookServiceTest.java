@@ -46,6 +46,7 @@ class BookServiceTest {
         Document first = new Document("_id", new ObjectId("507f1f77bcf86cd799439011"))
                 .append("title", "Clean Code")
                 .append("author", "Robert C. Martin")
+            .append("authorId", "author-1")
                 .append("quantity", 5)
                 .append("categoryId", 6)
                 .append("description", "Agile software craftsmanship")
@@ -71,6 +72,7 @@ class BookServiceTest {
         assertAll(
                 () -> assertEquals("507f1f77bcf86cd799439011", books.get(0).getId()),
                 () -> assertEquals("Clean Code", books.get(0).getTitle()),
+                () -> assertEquals("author-1", books.get(0).getAuthorId()),
                 () -> assertEquals(5, books.get(0).getQuantity()),
                 () -> assertEquals(6, books.get(0).getCategoryId()),
                 () -> assertTrue(books.get(0).isActive()),
@@ -99,10 +101,32 @@ class BookServiceTest {
         BookService spy = org.mockito.Mockito.spy(service);
         doReturn(new ArrayList<>(List.of(programmingBook, fictionBook))).when(spy).listBooks();
 
-        ArrayList<Book> result = spy.getBookList("Programming");
+        ArrayList<Book> result = spy.getBookList("Programming", null);
 
         assertEquals(1, result.size());
         assertEquals("Effective Java", result.get(0).getTitle());
+    }
+
+    @Test
+    void getBookList_shouldFilterByAuthor() {
+        BookService service = new BookService(() -> mock(MongoClient.class));
+        Book first = new Book();
+        first.setId("1");
+        first.setTitle("First");
+        first.setAuthorId("author-1");
+
+        Book second = new Book();
+        second.setId("2");
+        second.setTitle("Second");
+        second.setAuthorId("author-2");
+
+        BookService spy = org.mockito.Mockito.spy(service);
+        doReturn(new ArrayList<>(List.of(first, second))).when(spy).listBooks();
+
+        ArrayList<Book> result = spy.getBookList(null, "author-2");
+
+        assertEquals(1, result.size());
+        assertEquals("Second", result.get(0).getTitle());
     }
 
     @Test
@@ -119,7 +143,7 @@ class BookServiceTest {
         BookService spy = org.mockito.Mockito.spy(service);
         doReturn(new ArrayList<>(List.of(byId, byName))).when(spy).listBooks();
 
-        Book result = spy.getBook("id-1", "Duplicate title");
+        Book result = spy.getBook("id-1", "Duplicate title", null);
 
         assertSame(byId, result);
     }
@@ -130,7 +154,7 @@ class BookServiceTest {
         BookService spy = org.mockito.Mockito.spy(service);
         doReturn(new ArrayList<>()).when(spy).listBooks();
 
-        assertNull(spy.getBook("missing", "unknown"));
+        assertNull(spy.getBook("missing", "unknown", null));
     }
 
     @Test
@@ -163,6 +187,7 @@ class BookServiceTest {
                 null,
                 "Domain-Driven Design",
                 "Eric Evans",
+            "author-1",
                 "Programming",
                 3,
                 "Strategic design",
@@ -181,6 +206,7 @@ class BookServiceTest {
                 () -> assertNotNull(created.getId()),
                 () -> assertEquals(created.getId(), document.getObjectId("_id").toHexString()),
                 () -> assertEquals("Domain-Driven Design", document.getString("title")),
+                () -> assertEquals("author-1", document.getString("authorId")),
                 () -> assertEquals(6, document.getInteger("categoryId")),
                 () -> assertEquals(publisherDate, document.getDate("publisherDate"))
         );
@@ -202,6 +228,7 @@ class BookServiceTest {
                 "507f1f77bcf86cd799439011",
                 null,
                 null,
+            "author-2",
                 null,
                 7,
                 null,
@@ -221,6 +248,7 @@ class BookServiceTest {
         assertAll(
                 () -> assertEquals("507f1f77bcf86cd799439011", updateFilter.getObjectId("_id").toHexString()),
                 () -> assertEquals(7, updateDocument.getInteger("quantity")),
+                () -> assertEquals("author-2", updateDocument.getString("authorId")),
                 () -> assertTrue(!updateDocument.getBoolean("active")),
                 () -> assertNotNull(updateDocument.getDate("inactiveDate")),
                 () -> assertNotNull(updated.getInactiveDate())

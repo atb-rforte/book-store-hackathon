@@ -1,6 +1,7 @@
 package com.bookstore;
 
 import com.bookstore.controller.BookController;
+import com.bookstore.controller.AuthorController;
 import io.swagger.v3.jaxrs2.integration.resources.OpenApiResource;
 import jakarta.ws.rs.ApplicationPath;
 import org.glassfish.grizzly.http.server.HttpServer;
@@ -18,6 +19,7 @@ public class BookstoreApp {
         ResourceConfig rc = new ResourceConfig()
                 .register(JsonBindingFeature.class)
                 .register(BookController.class)
+                .register(AuthorController.class)
                 .register(OpenApiResource.class)
                 .packages("com.bookstore");
 

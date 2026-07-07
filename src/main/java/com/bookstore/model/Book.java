@@ -13,6 +13,9 @@ public class Book {
     
     @Schema(description = "Book author", example = "Kent Beck")
     private String author;
+
+    @Schema(description = "Author ID (Mongo ObjectId hex string) when linked to an Author entity", nullable = true, example = "507f1f77bcf86cd799439011")
+    private String authorId;
     
     @Schema(description = "Category ID (1=Fiction, 2=Non-Fiction, 3=Science, 4=Biography, 5=Children, 6=Programming)", example = "6")
     private int categoryId;
@@ -63,6 +66,14 @@ public class Book {
 
     public void setAuthor(String author) {
         this.author = author;
+    }
+
+    public String getAuthorId() {
+        return authorId;
+    }
+
+    public void setAuthorId(String authorId) {
+        this.authorId = authorId;
     }
 
     public int getCategoryId() {

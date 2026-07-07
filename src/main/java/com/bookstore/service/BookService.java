@@ -28,16 +28,16 @@ public class BookService {
     }
 
     public ArrayList<Book> getBookList(String category) {
+        return getBookList(category, null);
+    }
+
+    public ArrayList<Book> getBookList(String category, String authorId) {
         ArrayList<Book> books = listBooks();
         int categoryId = resolveCategoryId(category);
 
-        if (categoryId <= 0) {
-            return books;
-        }
-
         ArrayList<Book> result = new ArrayList<>();
         for (Book book : books) {
-            if (book.getCategoryId() == categoryId) {
+            if (matchesCategory(book, categoryId) && matchesAuthor(book, authorId)) {
                 result.add(book);
             }
         }
@@ -57,7 +57,7 @@ public class BookService {
         return books;
     }
 
-    public Book upsertBook(String id, String title, String author, String categoryId, int quantity, String description, String language, boolean active, Date inactiveDate, String publisher, Date publisherDate) {
+    public Book upsertBook(String id, String title, String author, String authorId, String categoryId, int quantity, String description, String language, boolean active, Date inactiveDate, String publisher, Date publisherDate) {
         Book book = new Book();
         String bookId = id != null && !id.isBlank() ? id : new ObjectId().toHexString();
         Date effectiveInactiveDate = inactiveDate;
@@ -69,6 +69,7 @@ public class BookService {
         book.setId(bookId);
         book.setTitle(title);
         book.setAuthor(author);
+        book.setAuthorId(authorId);
         if (categoryId != null) {
             Category category = validateCategory(categoryId);
             if (category != null) {
@@ -110,7 +111,7 @@ public class BookService {
         return null;
     }
 
-    public Book getBook(String id, String name) {
+    public Book getBook(String id, String name, String authorId) {
         ArrayList<Book> books = listBooks();
 
         if (id != null && !id.isBlank()) {
@@ -124,6 +125,14 @@ public class BookService {
         if (name != null && !name.isBlank()) {
             for (Book book : books) {
                 if (name.equals(book.getTitle())) {
+                    return book;
+                }
+            }
+        }
+
+        if (authorId != null && !authorId.isBlank()) {
+            for (Book book : books) {
+                if (authorId.equals(book.getAuthorId()) || authorId.equals(book.getAuthor())) {
                     return book;
                 }
             }
@@ -148,6 +157,7 @@ public class BookService {
         book.setId(document.getObjectId("_id").toHexString());
         book.setTitle(document.getString("title"));
         book.setAuthor(document.getString("author"));
+        book.setAuthorId(document.getString("authorId"));
 
         Integer quantity = document.getInteger("quantity");
         book.setQuantity(quantity != null ? quantity : 0);
@@ -167,6 +177,7 @@ public class BookService {
         return new Document("_id", new ObjectId(book.getId()))
                 .append("title", book.getTitle())
                 .append("author", book.getAuthor())
+                .append("authorId", book.getAuthorId())
                 .append("categoryId", book.getCategoryId())
                 .append("quantity", book.getQuantity())
                 .append("description", book.getDescription())
@@ -180,6 +191,23 @@ public class BookService {
     private Document buildUpdateDocument(Book book) {
         return new Document("quantity", book.getQuantity())
                 .append("active", book.isActive())
-                .append("inactiveDate", book.getInactiveDate());
+                .append("inactiveDate", book.getInactiveDate())
+                .append("authorId", book.getAuthorId());
+    }
+
+    private boolean matchesCategory(Book book, int categoryId) {
+        if (categoryId <= 0) {
+            return true;
+        }
+
+        return book.getCategoryId() == categoryId;
+    }
+
+    private boolean matchesAuthor(Book book, String authorId) {
+        if (authorId == null || authorId.isBlank()) {
+            return true;
+        }
+
+        return authorId.equals(book.getAuthorId()) || authorId.equals(book.getAuthor());
     }
 }

@@ -10,6 +10,9 @@ public class CreateBookDTO {
     
     @Schema(description = "Book author", example = "Kent Beck")
     private String author;
+
+    @Schema(description = "Author ID (Mongo ObjectId hex string) when linking the book to an existing author", nullable = true, example = "507f1f77bcf86cd799439011")
+    private String authorId;
     
     @Schema(description = "Category name (Fiction, Non-Fiction, Science, Biography, Children, Programming)", example = "Programming")
     private String categoryId;
@@ -52,6 +55,14 @@ public class CreateBookDTO {
 
     public void setAuthor(String author) {
         this.author = author;
+    }
+
+    public String getAuthorId() {
+        return authorId;
+    }
+
+    public void setAuthorId(String authorId) {
+        this.authorId = authorId;
     }
 
     public String getCategoryId() {

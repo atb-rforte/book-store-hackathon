@@ -50,9 +50,10 @@ public class BookController {
     @ApiResponse(responseCode = "200", description = "Books returned successfully", content = @Content(schema = @Schema(type = "array", implementation = Book.class)))
     public Response listBook(
         @QueryParam("category") 
-        @Parameter(name = "category", description = "Optional category name filter (Fiction, Non-Fiction, Science, Biography, Children, Programming)")
-        String category) {
-        var result = bookService.getBookList(category);
+        @Parameter(name = "category", description = "Optional category name filter (Fiction, Non-Fiction, Science, Biography, Children, Programming)") String category,
+        @QueryParam("authorId")
+        @Parameter(name = "authorId", description = "Optional author filter by Author ID or legacy author name") String authorId) {
+        var result = bookService.getBookList(category, authorId);
         return Response.ok(result).build();
     }
 
@@ -62,17 +63,13 @@ public class BookController {
     @Operation(summary = "Get single book by id or name", description = "Retrieve a single book by ID or title. ID takes precedence over name")
     @ApiResponses(value = {
         @ApiResponse(responseCode = "200", description = "Book returned successfully or null if not found", content = @Content(schema = @Schema(implementation = Book.class))),
-        @ApiResponse(responseCode = "500", description = "Author filter not yet implemented")
+        @ApiResponse(responseCode = "400", description = "At least one query parameter is required")
     })
     public Response getBook(
         @QueryParam("id") @Parameter(name = "id", description = "Book ID (ObjectId hex string)") String id,
         @QueryParam("name") @Parameter(name = "name", description = "Book title for lookup") String name,
-        @QueryParam("author") @Parameter(name = "author", description = "NOT IMPLEMENTED - passing this throws error") String author) {
-        if (author != null && !author.isBlank()) {
-            throw new UnsupportedOperationException("Filtering by author is not implemented yet");
-        }
-
-        var result = bookService.getBook(id, name);
+        @QueryParam("author") @Parameter(name = "author", description = "Author filter (Author ID or legacy author name)") String author) {
+        var result = bookService.getBook(id, name, author);
         return Response.ok(result).build();
     }
 
@@ -88,6 +85,7 @@ public class BookController {
         if (request != null && request.getId() != null && !request.getId().isBlank()) {
             Book created = bookService.upsertBook(
                     request.getId(),
+                    null,
                     null,
                     null,
                     null,
@@ -118,6 +116,7 @@ public class BookController {
                     null,
                     request.getTitle(),
                     request.getAuthor(),
+                    request.getAuthorId(),
                     request.getCategoryId(),
                     request.getQuantity(),
                     request.getDescription(),

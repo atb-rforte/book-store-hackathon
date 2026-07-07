@@ -15,6 +15,7 @@ class BookModelTest {
         book.setId("id-1");
         book.setTitle("Clean Architecture");
         book.setAuthor("Robert C. Martin");
+        book.setAuthorId("author-1");
         book.setCategoryId(6);
         book.setQuantity(4);
         book.setDescription("Architecture book");
@@ -25,6 +26,7 @@ class BookModelTest {
         assertTrue(book.getId().equals("id-1"));
         assertEquals("Clean Architecture", book.getTitle());
         assertEquals("Robert C. Martin", book.getAuthor());
+        assertEquals("author-1", book.getAuthorId());
         assertEquals(6, book.getCategoryId());
         assertEquals(4, book.getQuantity());
         assertEquals("Architecture book", book.getDescription());

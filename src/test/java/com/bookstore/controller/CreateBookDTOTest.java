@@ -18,6 +18,7 @@ class CreateBookDTOTest {
 
         dto.setTitle("Domain-Driven Design");
         dto.setAuthor("Eric Evans");
+        dto.setAuthorId("507f1f77bcf86cd799439011");
         dto.setCategoryId("Programming");
         dto.setQuantity(2);
         dto.setDescription("Strategic design");
@@ -29,6 +30,7 @@ class CreateBookDTOTest {
 
         assertEquals("Domain-Driven Design", dto.getTitle());
         assertEquals("Eric Evans", dto.getAuthor());
+        assertEquals("507f1f77bcf86cd799439011", dto.getAuthorId());
         assertEquals("Programming", dto.getCategoryId());
         assertEquals(2, dto.getQuantity());
         assertEquals("Strategic design", dto.getDescription());

@@ -7,9 +7,100 @@ servers:
   - url: http://localhost:8080/api
     description: Local server
 tags:
+  - name: Authors
+    description: Author management operations
   - name: Books
     description: Book inventory operations
 paths:
+  /authors:
+    get:
+      tags:
+        - Authors
+      summary: List authors
+      operationId: listAuthors
+      parameters:
+        - name: activeOnly
+          in: query
+          required: false
+          description: When true, returns only active authors.
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Authors returned successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Author'
+
+    post:
+      tags:
+        - Authors
+      summary: Create author
+      operationId: createAuthor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAuthorRequest'
+      responses:
+        '201':
+          description: Author created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Author'
+        '400':
+          description: Missing author name
+
+  /authors/{id}:
+    get:
+      tags:
+        - Authors
+      summary: Get author by id
+      operationId: getAuthor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Author id
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Author returned successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Author'
+        '404':
+          description: Author not found
+
+    delete:
+      tags:
+        - Authors
+      summary: Soft-delete author
+      operationId: softDeleteAuthor
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Author id
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Author soft-deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Author'
+        '404':
+          description: Author not found
+
   /books/health:
     get:
       tags:
@@ -40,6 +131,12 @@ paths:
               - Biography
               - Children
               - Programming
+        - name: authorId
+          in: query
+          required: false
+          description: Optional author filter by Author ID or legacy author name.
+          schema:
+            type: string
       responses:
         '200':
           description: Books returned successfully
@@ -116,7 +213,7 @@ paths:
           required: false
           schema:
             type: string
-          description: Not implemented. Passing author currently throws a server error.
+          description: Author filter by Author ID or legacy author name.
       responses:
         '200':
           description: Book returned successfully or null when not found
@@ -126,11 +223,42 @@ paths:
                 nullable: true
                 allOf:
                   - $ref: '#/components/schemas/Book'
-        '500':
-          description: Author filter not implemented
 
 components:
   schemas:
+    Author:
+      type: object
+      properties:
+        id:
+          type: string
+          example: 507f1f77bcf86cd799439011
+        name:
+          type: string
+          example: Kent Beck
+        birthDate:
+          type: string
+          format: date-time
+          nullable: true
+        nationality:
+          type: string
+          nullable: true
+          example: American
+        email:
+          type: string
+          nullable: true
+          example: kent@example.com
+        active:
+          type: boolean
+          example: true
+        createdAt:
+          type: string
+          format: date-time
+          nullable: true
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
+
     Book:
       type: object
       properties:
@@ -143,6 +271,10 @@ components:
         author:
           type: string
           example: Kent Beck
+        authorId:
+          type: string
+          nullable: true
+          example: 507f1f77bcf86cd799439012
         categoryId:
           type: integer
           example: 6
@@ -159,8 +291,6 @@ components:
         active:
           type: boolean
           example: true
-
-
         inactiveDate:
           type: string
           format: date-time
@@ -185,6 +315,10 @@ components:
         author:
           type: string
           example: Kent Beck
+        authorId:
+          type: string
+          nullable: true
+          example: 507f1f77bcf86cd799439012
         categoryId:
           type: string
           enum:
@@ -219,6 +353,28 @@ components:
           type: string
           format: date-time
           nullable: true
+
+    CreateAuthorRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          example: Kent Beck
+        birthDate:
+          type: string
+          format: date-time
+          nullable: true
+        nationality:
+          type: string
+          nullable: true
+          example: American
+        email:
+          type: string
+          nullable: true
+          example: kent@example.com
+
     UpdateBookRequest:
       type: object
       required:
