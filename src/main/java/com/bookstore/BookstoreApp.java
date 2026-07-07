@@ -1,6 +1,7 @@
 package com.bookstore;
 
 import com.bookstore.controller.BookController;
+import io.swagger.v3.jaxrs2.integration.resources.OpenApiResource;
 import jakarta.ws.rs.ApplicationPath;
 import org.glassfish.grizzly.http.server.HttpServer;
 import org.glassfish.jersey.grizzly2.httpserver.GrizzlyHttpServerFactory;
@@ -16,10 +17,13 @@ public class BookstoreApp {
         String base = "http://0.0.0.0:8080/api/";
         ResourceConfig rc = new ResourceConfig()
                 .register(JsonBindingFeature.class)
-                .register(BookController.class);
+                .register(BookController.class)
+                .register(OpenApiResource.class)
+                .packages("com.bookstore");
 
         HttpServer server = GrizzlyHttpServerFactory.createHttpServer(URI.create(base), rc);
         System.out.println("Bookstore API started at " + base);
+        System.out.println("OpenAPI spec available at " + base + "openapi.json");
         // no graceful shutdown handling
     }
 }

@@ -1,19 +1,38 @@
 package com.bookstore.controller;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.Date;
 
+@Schema(description = "Request payload for creating a new book")
 public class CreateBookDTO {
+    @Schema(description = "Book title (required)", example = "Test Driven Development")
     private String title;
+    
+    @Schema(description = "Book author", example = "Kent Beck")
     private String author;
+    
+    @Schema(description = "Category name (Fiction, Non-Fiction, Science, Biography, Children, Programming)", example = "Programming")
     private String categoryId;
+    
+    @Schema(description = "Initial quantity in inventory", example = "3")
     private int quantity;
+    
+    @Schema(description = "Book description", example = "A book about TDD")
     private String description;
+    
+    @Schema(description = "Book language", example = "English")
     private String language;
 
+    @Schema(description = "Whether book is active on creation (default true)", example = "true")
     private boolean active = true;
+    
+    @Schema(description = "Inactive date (optional)", nullable = true)
     private Date inactiveDate;
 
+    @Schema(description = "Publisher name", example = "Addison-Wesley")
     private String publisher;
+    
+    @Schema(description = "Publication date (optional)", nullable = true)
     private Date publisherDate;
 
     public CreateBookDTO() {

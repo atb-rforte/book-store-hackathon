@@ -1,0 +1,236 @@
+openapi: 3.0.3
+info:
+  title: Bookstore API
+  version: 0.1.0-SNAPSHOT
+  description: OpenAPI spec for current bookstore project behavior.
+servers:
+  - url: http://localhost:8080/api
+    description: Local server
+tags:
+  - name: Books
+    description: Book inventory operations
+paths:
+  /books/health:
+    get:
+      tags:
+        - Books
+      summary: Health check
+      operationId: healthCheck
+      responses:
+        '200':
+          description: Service is up
+
+  /books:
+    get:
+      tags:
+        - Books
+      summary: List books
+      operationId: listBooks
+      parameters:
+        - name: category
+          in: query
+          required: false
+          description: Optional category name filter.
+          schema:
+            type: string
+            enum:
+              - Fiction
+              - Non-Fiction
+              - Science
+              - Biography
+              - Children
+              - Programming
+      responses:
+        '200':
+          description: Books returned successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Book'
+
+    post:
+      tags:
+        - Books
+      summary: Create book
+      operationId: createBook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBookRequest'
+      responses:
+        '201':
+          description: Book created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Book'
+        '404':
+          description: Missing title
+
+    put:
+      tags:
+        - Books
+      summary: Update book quantity and status
+      operationId: updateBook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBookRequest'
+      responses:
+        '201':
+          description: Book updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Book'
+        '404':
+          description: Missing id
+
+  /books/single:
+    get:
+      tags:
+        - Books
+      summary: Get single book by id or name
+      operationId: getBook
+      parameters:
+        - name: id
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Book id. Takes precedence if name is also set.
+        - name: name
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Book title lookup.
+        - name: author
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Not implemented. Passing author currently throws a server error.
+      responses:
+        '200':
+          description: Book returned successfully or null when not found
+          content:
+            application/json:
+              schema:
+                nullable: true
+                allOf:
+                  - $ref: '#/components/schemas/Book'
+        '500':
+          description: Author filter not implemented
+
+components:
+  schemas:
+    Book:
+      type: object
+      properties:
+        id:
+          type: string
+          example: 507f1f77bcf86cd799439011
+        title:
+          type: string
+          example: Test Driven Development
+        author:
+          type: string
+          example: Kent Beck
+        categoryId:
+          type: integer
+          example: 6
+        quantity:
+          type: integer
+          format: int32
+          example: 3
+        description:
+          type: string
+          example: A book about TDD
+        language:
+          type: string
+          example: English
+        active:
+          type: boolean
+          example: true
+
+
+        inactiveDate:
+          type: string
+          format: date-time
+          nullable: true
+          example: 1970-01-01T00:00:00Z
+        publisher:
+          type: string
+          example: Addison-Wesley
+        publisherDate:
+          type: string
+          format: date-time
+          nullable: true
+          example: 1970-01-01T00:00:01Z
+    CreateBookRequest:
+      type: object
+      required:
+        - title
+      properties:
+        title:
+          type: string
+          example: Test Driven Development
+        author:
+          type: string
+          example: Kent Beck
+        categoryId:
+          type: string
+          enum:
+            - Fiction
+            - Non-Fiction
+            - Science
+            - Biography
+            - Children
+            - Programming
+          example: Programming
+        quantity:
+          type: integer
+          format: int32
+          example: 3
+        description:
+          type: string
+          example: A book about TDD
+        language:
+          type: string
+          example: English
+        active:
+          type: boolean
+          example: true
+        inactiveDate:
+          type: string
+          format: date-time
+          nullable: true
+        publisher:
+          type: string
+          example: Addison-Wesley
+        publisherDate:
+          type: string
+          format: date-time
+          nullable: true
+    UpdateBookRequest:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+          example: 507f1f77bcf86cd799439011
+        quantity:
+          type: integer
+          format: int32
+          example: 3
+        active:
+          type: boolean
+          example: true

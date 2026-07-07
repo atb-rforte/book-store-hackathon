@@ -2,12 +2,29 @@ package com.bookstore.controller;
 
 import com.bookstore.model.Book;
 import com.bookstore.service.BookService;
+import io.swagger.v3.oas.annotations.OpenAPIDefinition;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.info.Info;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+@OpenAPIDefinition(
+    info = @Info(
+        title = "Bookstore API",
+        version = "0.1.0-SNAPSHOT",
+        description = "Manages book inventory in a bookstore"
+    )
+)
 @Path("/books")
 @Produces(MediaType.APPLICATION_JSON)
+@Tag(name = "Books", description = "Book inventory operations")
 public class BookController {
     private BookService bookService;
 
@@ -21,13 +38,20 @@ public class BookController {
 
     @GET
     @Path("/health")
+    @Operation(summary = "Health check", description = "Check if service is running")
+    @ApiResponse(responseCode = "200", description = "Service is up")
     public Response health() {
         return Response.status(Response.Status.OK).build();
     }
 
     @GET
     @Produces(MediaType.APPLICATION_JSON)
-    public Response listBook(@QueryParam("category") String category) {
+    @Operation(summary = "List books", description = "Retrieve all books, optionally filtered by category")
+    @ApiResponse(responseCode = "200", description = "Books returned successfully", content = @Content(schema = @Schema(type = "array", implementation = Book.class)))
+    public Response listBook(
+        @QueryParam("category") 
+        @Parameter(name = "category", description = "Optional category name filter (Fiction, Non-Fiction, Science, Biography, Children, Programming)")
+        String category) {
         var result = bookService.getBookList(category);
         return Response.status(Response.Status.OK).entity(result).build();
     }
@@ -35,7 +59,15 @@ public class BookController {
     @GET
     @Produces(MediaType.APPLICATION_JSON)
     @Path("/single")
-    public Response getBook(@QueryParam("id") String Id, @QueryParam("name") String name, @QueryParam("author") String author) {
+    @Operation(summary = "Get single book by id or name", description = "Retrieve a single book by ID or title. ID takes precedence over name")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Book returned successfully or null if not found", content = @Content(schema = @Schema(implementation = Book.class))),
+        @ApiResponse(responseCode = "500", description = "Author filter not yet implemented")
+    })
+    public Response getBook(
+        @QueryParam("id") @Parameter(name = "id", description = "Book ID (ObjectId hex string)") String Id,
+        @QueryParam("name") @Parameter(name = "name", description = "Book title for lookup") String name,
+        @QueryParam("author") @Parameter(name = "author", description = "NOT IMPLEMENTED - passing this throws error") String author) {
         if (author != null) {
             // TODO endpoint already prepared for new filter. When you develop the author support create the filter by author
             throw new RuntimeException("Filtering by author is not implemented yet");
@@ -48,7 +80,12 @@ public class BookController {
     @PUT
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    public Response updateBook(UpdateBookDTO request) {
+    @Operation(summary = "Update book quantity and status", description = "Update existing book by ID. Sets inactiveDate automatically when active becomes false")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "201", description = "Book updated successfully", content = @Content(schema = @Schema(implementation = Book.class))),
+        @ApiResponse(responseCode = "404", description = "Missing book ID in request")
+    })
+    public Response updateBook(@io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, description = "Update request with id, quantity, and active status") UpdateBookDTO request) {
         if (request.getId() != null) {
             Book created = bookService.upsertBook(
                     request.getId(),
@@ -71,7 +108,12 @@ public class BookController {
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    public Response createBook(CreateBookDTO request) {
+    @Operation(summary = "Create new book", description = "Create a new book in inventory. Title is required")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "201", description = "Book created successfully", content = @Content(schema = @Schema(implementation = Book.class))),
+        @ApiResponse(responseCode = "404", description = "Missing title in request")
+    })
+    public Response createBook(@io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, description = "New book data with required title") CreateBookDTO request) {
         if (request.getTitle() != null) {
             Book created = bookService.upsertBook(
                     null,

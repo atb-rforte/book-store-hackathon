@@ -1,20 +1,41 @@
 package com.bookstore.model;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.Date;
 
+@Schema(description = "Book entity representing an inventory item")
 public class Book {
+    @Schema(description = "MongoDB ObjectId in hex string format", example = "507f1f77bcf86cd799439011")
     private String id;
+    
+    @Schema(description = "Book title", example = "Test Driven Development")
     private String title;
+    
+    @Schema(description = "Book author", example = "Kent Beck")
     private String author;
+    
+    @Schema(description = "Category ID (1=Fiction, 2=Non-Fiction, 3=Science, 4=Biography, 5=Children, 6=Programming)", example = "6")
     private int categoryId;
+    
+    @Schema(description = "Number of copies in inventory", example = "3")
     private int quantity;
+    
+    @Schema(description = "Book description", example = "A book about TDD")
     private String description;
+    
+    @Schema(description = "Book language", example = "English")
     private String language;
 
+    @Schema(description = "Whether book is currently active in inventory", example = "true")
     private boolean active = true;
+    
+    @Schema(description = "Date when book was marked inactive (null if active)", nullable = true)
     private Date inactiveDate;
 
+    @Schema(description = "Publisher name", example = "Addison-Wesley")
     private String publisher;
+    
+    @Schema(description = "Publication date", nullable = true)
     private Date publisherDate;
 
     public Book() {
