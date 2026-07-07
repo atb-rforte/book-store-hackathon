@@ -6,42 +6,132 @@ import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
+import java.util.ArrayList;
 import java.util.Date;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-public class BookControllerTest {
+class BookControllerTest {
 
     @Test
-    public void testCreateBookSuccess() {
-        BookService mockService = Mockito.mock(BookService.class);
+    void health_shouldReturnOk() {
+        BookController controller = new BookController(Mockito.mock(BookService.class));
 
+        Response response = controller.health();
+
+        assertEquals(200, response.getStatus());
+    }
+
+    @Test
+    void listBook_shouldDelegateToService() {
+        BookService mockService = Mockito.mock(BookService.class);
+        BookController controller = new BookController(mockService);
+        ArrayList<Book> books = new ArrayList<>();
+        when(mockService.getBookList("Programming")).thenReturn(books);
+
+        Response response = controller.listBook("Programming");
+
+        assertEquals(200, response.getStatus());
+        assertSame(books, response.getEntity());
+        verify(mockService).getBookList("Programming");
+    }
+
+    @Test
+    void getBook_shouldRejectAuthorFilter() {
+        BookController controller = new BookController(Mockito.mock(BookService.class));
+
+        assertThrows(UnsupportedOperationException.class, () -> controller.getBook(null, null, "Martin Fowler"));
+    }
+
+    @Test
+    void getBook_shouldDelegateToService() {
+        BookService mockService = Mockito.mock(BookService.class);
+        BookController controller = new BookController(mockService);
+        Book book = new Book();
+        when(mockService.getBook("id-1", "Clean Code")).thenReturn(book);
+
+        Response response = controller.getBook("id-1", "Clean Code", null);
+
+        assertEquals(200, response.getStatus());
+        assertSame(book, response.getEntity());
+        verify(mockService).getBook("id-1", "Clean Code");
+    }
+
+    @Test
+    void updateBook_shouldReturnNotFoundWithoutId() {
+        BookController controller = new BookController(Mockito.mock(BookService.class));
+
+        Response response = controller.updateBook(new UpdateBookDTO());
+
+        assertEquals(404, response.getStatus());
+    }
+
+    @Test
+    void updateBook_shouldDelegateToServiceWhenIdPresent() {
+        BookService mockService = Mockito.mock(BookService.class);
+        BookController controller = new BookController(mockService);
+        Book updated = new Book();
+        when(mockService.upsertBook(
+                "id-1",
+                null,
+                null,
+                null,
+                8,
+                null,
+                null,
+                false,
+                null,
+                null,
+                null)).thenReturn(updated);
+
+        UpdateBookDTO request = new UpdateBookDTO();
+        request.setId("id-1");
+        request.setQuantity(8);
+        request.setActive(false);
+
+        Response response = controller.updateBook(request);
+
+        assertEquals(201, response.getStatus());
+        assertSame(updated, response.getEntity());
+        verify(mockService).upsertBook(
+                "id-1",
+                null,
+                null,
+                null,
+                8,
+                null,
+                null,
+                false,
+                null,
+                null,
+                null);
+    }
+
+    @Test
+    void createBook_shouldReturnNotFoundWithoutTitle() {
+        BookController controller = new BookController(Mockito.mock(BookService.class));
+
+        Response response = controller.createBook(new CreateBookDTO());
+
+        assertEquals(404, response.getStatus());
+    }
+
+    @Test
+    void createBook_shouldDelegateToServiceWhenTitlePresent() {
+        BookService mockService = Mockito.mock(BookService.class);
+        BookController controller = new BookController(mockService);
         Date inactiveDate = new Date(0);
         Date publisherDate = new Date(1);
-
         Book created = new Book();
-        created.setId("507f1f77bcf86cd799439011");
-        created.setTitle("Test Driven Development");
-        created.setAuthor("Kent Beck");
-        created.setCategoryId(6);
-        created.setQuantity(3);
-        created.setDescription("A book about TDD");
-        created.setLanguage("English");
-        created.setActive(true);
-        created.setInactiveDate(inactiveDate);
-        created.setPublisher("Addison-Wesley");
-        created.setPublisherDate(publisherDate);
-
-        String categoryName = "Programming";
-
         when(mockService.upsertBook(
                 null,
                 "Test Driven Development",
                 "Kent Beck",
-                categoryName,
+                "Programming",
                 3,
                 "A book about TDD",
                 "English",
@@ -50,12 +140,10 @@ public class BookControllerTest {
                 "Addison-Wesley",
                 publisherDate)).thenReturn(created);
 
-        BookController controller = new BookController(mockService);
-
         CreateBookDTO request = new CreateBookDTO();
         request.setTitle("Test Driven Development");
         request.setAuthor("Kent Beck");
-        request.setCategoryId(categoryName);
+        request.setCategoryId("Programming");
         request.setQuantity(3);
         request.setDescription("A book about TDD");
         request.setLanguage("English");
@@ -64,15 +152,15 @@ public class BookControllerTest {
         request.setPublisher("Addison-Wesley");
         request.setPublisherDate(publisherDate);
 
-        Response resp = controller.createBook(request);
+        Response response = controller.createBook(request);
 
-        assertEquals(201, resp.getStatus());
-        assertSame(created, resp.getEntity());
+        assertEquals(201, response.getStatus());
+        assertSame(created, response.getEntity());
         verify(mockService).upsertBook(
                 null,
                 "Test Driven Development",
                 "Kent Beck",
-                categoryName,
+                "Programming",
                 3,
                 "A book about TDD",
                 "English",

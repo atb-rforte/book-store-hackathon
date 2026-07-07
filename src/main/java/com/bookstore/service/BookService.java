@@ -8,135 +8,99 @@ import org.bson.types.ObjectId;
 
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.function.Supplier;
 
 import static com.bookstore.model.Category.STATIC_CATEGORIES;
 
 public class BookService {
-    private final String mongoUri = "mongodb://mongodb:27017";
-    private final String databaseName = "bookstore";
-    private final String collectionName = "books";
+    private static final String MONGO_URI = "mongodb://mongodb:27017";
+    private static final String DATABASE_NAME = "bookstore";
+    private static final String COLLECTION_NAME = "books";
+
+    private final Supplier<MongoClient> clientSupplier;
 
     public BookService() {
+        this(() -> MongoClients.create(MONGO_URI));
     }
 
+    BookService(Supplier<MongoClient> clientSupplier) {
+        this.clientSupplier = clientSupplier;
+    }
 
     public ArrayList<Book> getBookList(String category) {
+        ArrayList<Book> books = listBooks();
+        int categoryId = resolveCategoryId(category);
+
+        if (categoryId <= 0) {
+            return books;
+        }
+
         ArrayList<Book> result = new ArrayList<>();
-
-        if (category != null) {
-            int categoryId = 0;
-            for(int i = 0; i < STATIC_CATEGORIES.size(); i++) {
-                Category c = STATIC_CATEGORIES.get(i);
-                if (c.getName().equals(category)) {
-                    categoryId = c.getId();
-                }
+        for (Book book : books) {
+            if (book.getCategoryId() == categoryId) {
+                result.add(book);
             }
-
-            if(categoryId > 0) {
-                ArrayList<Book> listBooks = listBooks();
-                for (int i = 0, listBooksSize = listBooks.size(); i < listBooksSize; i++) {
-                    Book b = listBooks.get(i);
-                    if (b.getCategoryId() == categoryId) {
-                        result.add(b);
-                    }
-                }
-            } else {
-                result = listBooks();
-            }
-        } else {
-            result = listBooks();
         }
 
         return result;
     }
 
     public ArrayList<Book> listBooks() {
-        MongoClient client = MongoClients.create(mongoUri);
-        MongoDatabase db = client.getDatabase(databaseName);
-        MongoCollection<Document> coll = db.getCollection(collectionName);
-
         ArrayList<Book> books = new ArrayList<>();
-        for (Document doc : coll.find()) {
-            Book b = new Book();
-            b.setId(doc.getObjectId("_id").toHexString());
-            b.setTitle(doc.getString("title"));
-            b.setAuthor(doc.getString("author"));
-            Integer quantity = doc.getInteger("quantity");
-            b.setQuantity(quantity != null ? quantity : 0);
-            Integer categoryId = doc.getInteger("categoryId");
-            b.setCategoryId(categoryId != null ? categoryId : 0);
-            b.setDescription(doc.getString("description"));
-            b.setLanguage(doc.getString("language"));
-            b.setActive(doc.getBoolean("active", false));
-            b.setInactiveDate(doc.getDate("inactiveDate"));
-            b.setPublisher(doc.getString("publisher"));
-            b.setPublisherDate(doc.getDate("publisherDate"));
-            books.add(b);
+        try (MongoClient client = clientSupplier.get()) {
+            MongoCollection<Document> collection = getCollection(client);
+            for (Document document : collection.find()) {
+                books.add(mapBook(document));
+            }
         }
 
-        client.close();
         return books;
     }
 
     public Book upsertBook(String id, String title, String author, String categoryId, int quantity, String description, String language, boolean active, Date inactiveDate, String publisher, Date publisherDate) {
-            Book b = new Book();
-            Document doc = null;
+        Book book = new Book();
+        String bookId = id != null && !id.isBlank() ? id : new ObjectId().toHexString();
+        Date effectiveInactiveDate = inactiveDate;
 
-            String bookId = id != null && !id.isBlank() ? id : new ObjectId().toHexString();
-            b.setId(bookId);
-            b.setTitle(title);
-            b.setAuthor(author);
-            if (categoryId != null) {
-                b.setCategoryId(validateCategory(categoryId).getId());
+        if (!active && effectiveInactiveDate == null) {
+            effectiveInactiveDate = new Date();
+        }
+
+        book.setId(bookId);
+        book.setTitle(title);
+        book.setAuthor(author);
+        if (categoryId != null) {
+            Category category = validateCategory(categoryId);
+            if (category != null) {
+                book.setCategoryId(category.getId());
             }
-            b.setQuantity(quantity);
-            b.setDescription(description);
-            b.setLanguage(language);
-            b.setActive(active);
-            b.setInactiveDate(inactiveDate);
-            b.setPublisher(publisher);
-            b.setPublisherDate(publisherDate);
+        }
+        book.setQuantity(quantity);
+        book.setDescription(description);
+        book.setLanguage(language);
+        book.setActive(active);
+        book.setInactiveDate(effectiveInactiveDate);
+        book.setPublisher(publisher);
+        book.setPublisherDate(publisherDate);
 
-            // Preparate database
-            MongoClient client = MongoClients.create(mongoUri);
-            MongoDatabase db = client.getDatabase(databaseName);
-            MongoCollection<Document> coll = db.getCollection(collectionName);
+        try (MongoClient client = clientSupplier.get()) {
+            MongoCollection<Document> collection = getCollection(client);
 
-            if (id == null) {
-                doc = new Document("_id", new ObjectId(b.getId()))
-                        .append("title", b.getTitle())
-                        .append("author", b.getAuthor())
-                        .append("categoryId", b.getCategoryId())
-                        .append("quantity", b.getQuantity())
-                        .append("description", b.getDescription())
-                        .append("language", b.getLanguage())
-                        .append("active", b.isActive())
-                        .append("inactiveDate", b.getInactiveDate())
-                        .append("publisher", b.getPublisher())
-                        .append("publisherDate", b.getPublisherDate());
-
-
-                coll.insertOne(doc);
-                client.close();
+            if (id == null || id.isBlank()) {
+                collection.insertOne(buildInsertDocument(book));
             } else {
-                if(active == false)
-                    b.setInactiveDate(new Date());
-
-                doc = new Document("_id", new ObjectId(b.getId()))
-                        .append("quantity", b.getQuantity())
-                        .append("active", b.isActive())
-                        .append("inactiveDate", b.getInactiveDate());
-
-                coll.updateOne(new Document("_id", new ObjectId(b.getId())), new Document("$set", doc));
-
-                client.close();
+                collection.updateOne(new Document("_id", new ObjectId(book.getId())), new Document("$set", buildUpdateDocument(book)));
             }
+        }
 
-
-            return b;
+        return book;
     }
 
     public Category validateCategory(String category) {
+        if (category == null || category.isBlank()) {
+            return null;
+        }
+
         for (Category c : STATIC_CATEGORIES) {
             if (c.getName().equals(category)) {
                 return c;
@@ -146,31 +110,76 @@ public class BookService {
         return null;
     }
 
-    public Book getBook(String Id, String name) {
-        Book result = null;
-        if (name != null) {
-            ArrayList<Book> listBooks = listBooks();
-            for (int i = 0, listBooksSize = listBooks.size(); i < listBooksSize; i++) {
-                Book b = listBooks.get(i);
-                if (b.getTitle().equals(name)) {
-                    result = b;
-                    break;
+    public Book getBook(String id, String name) {
+        ArrayList<Book> books = listBooks();
+
+        if (id != null && !id.isBlank()) {
+            for (Book book : books) {
+                if (id.equals(book.getId())) {
+                    return book;
                 }
             }
         }
 
-        if (Id != null) {
-            ArrayList<Book> listBooks = listBooks();
-            for (int i = 0, listBooksSize = listBooks.size(); i < listBooksSize; i++) {
-                Book b = listBooks.get(i);
-                if (b.getId() == Id) {
-                    result = b;
-                    break;
+        if (name != null && !name.isBlank()) {
+            for (Book book : books) {
+                if (name.equals(book.getTitle())) {
+                    return book;
                 }
             }
         }
 
-        return result;
+        return null;
 
+    }
+
+    private int resolveCategoryId(String category) {
+        Category categoryMatch = validateCategory(category);
+        return categoryMatch != null ? categoryMatch.getId() : 0;
+    }
+
+    private MongoCollection<Document> getCollection(MongoClient client) {
+        MongoDatabase database = client.getDatabase(DATABASE_NAME);
+        return database.getCollection(COLLECTION_NAME);
+    }
+
+    private Book mapBook(Document document) {
+        Book book = new Book();
+        book.setId(document.getObjectId("_id").toHexString());
+        book.setTitle(document.getString("title"));
+        book.setAuthor(document.getString("author"));
+
+        Integer quantity = document.getInteger("quantity");
+        book.setQuantity(quantity != null ? quantity : 0);
+
+        Integer categoryId = document.getInteger("categoryId");
+        book.setCategoryId(categoryId != null ? categoryId : 0);
+        book.setDescription(document.getString("description"));
+        book.setLanguage(document.getString("language"));
+        book.setActive(document.getBoolean("active", false));
+        book.setInactiveDate(document.getDate("inactiveDate"));
+        book.setPublisher(document.getString("publisher"));
+        book.setPublisherDate(document.getDate("publisherDate"));
+        return book;
+    }
+
+    private Document buildInsertDocument(Book book) {
+        return new Document("_id", new ObjectId(book.getId()))
+                .append("title", book.getTitle())
+                .append("author", book.getAuthor())
+                .append("categoryId", book.getCategoryId())
+                .append("quantity", book.getQuantity())
+                .append("description", book.getDescription())
+                .append("language", book.getLanguage())
+                .append("active", book.isActive())
+                .append("inactiveDate", book.getInactiveDate())
+                .append("publisher", book.getPublisher())
+                .append("publisherDate", book.getPublisherDate());
+    }
+
+    private Document buildUpdateDocument(Book book) {
+        return new Document("quantity", book.getQuantity())
+                .append("active", book.isActive())
+                .append("inactiveDate", book.getInactiveDate());
     }
 }

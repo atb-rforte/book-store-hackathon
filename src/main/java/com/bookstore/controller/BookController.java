@@ -26,10 +26,10 @@ import jakarta.ws.rs.core.Response;
 @Produces(MediaType.APPLICATION_JSON)
 @Tag(name = "Books", description = "Book inventory operations")
 public class BookController {
-    private BookService bookService;
+    private final BookService bookService;
 
     public BookController() {
-        this.bookService = new BookService();
+        this(new BookService());
     }
 
     public BookController(BookService bookService) {
@@ -53,7 +53,7 @@ public class BookController {
         @Parameter(name = "category", description = "Optional category name filter (Fiction, Non-Fiction, Science, Biography, Children, Programming)")
         String category) {
         var result = bookService.getBookList(category);
-        return Response.status(Response.Status.OK).entity(result).build();
+        return Response.ok(result).build();
     }
 
     @GET
@@ -65,16 +65,15 @@ public class BookController {
         @ApiResponse(responseCode = "500", description = "Author filter not yet implemented")
     })
     public Response getBook(
-        @QueryParam("id") @Parameter(name = "id", description = "Book ID (ObjectId hex string)") String Id,
+        @QueryParam("id") @Parameter(name = "id", description = "Book ID (ObjectId hex string)") String id,
         @QueryParam("name") @Parameter(name = "name", description = "Book title for lookup") String name,
         @QueryParam("author") @Parameter(name = "author", description = "NOT IMPLEMENTED - passing this throws error") String author) {
-        if (author != null) {
-            // TODO endpoint already prepared for new filter. When you develop the author support create the filter by author
-            throw new RuntimeException("Filtering by author is not implemented yet");
+        if (author != null && !author.isBlank()) {
+            throw new UnsupportedOperationException("Filtering by author is not implemented yet");
         }
 
-        var result = bookService.getBook(Id, name);
-        return Response.status(Response.Status.OK).entity(result).build();
+        var result = bookService.getBook(id, name);
+        return Response.ok(result).build();
     }
 
     @PUT
@@ -86,7 +85,7 @@ public class BookController {
         @ApiResponse(responseCode = "404", description = "Missing book ID in request")
     })
     public Response updateBook(@io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, description = "Update request with id, quantity, and active status") UpdateBookDTO request) {
-        if (request.getId() != null) {
+        if (request != null && request.getId() != null && !request.getId().isBlank()) {
             Book created = bookService.upsertBook(
                     request.getId(),
                     null,
@@ -114,7 +113,7 @@ public class BookController {
         @ApiResponse(responseCode = "404", description = "Missing title in request")
     })
     public Response createBook(@io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, description = "New book data with required title") CreateBookDTO request) {
-        if (request.getTitle() != null) {
+        if (request != null && request.getTitle() != null && !request.getTitle().isBlank()) {
             Book created = bookService.upsertBook(
                     null,
                     request.getTitle(),
